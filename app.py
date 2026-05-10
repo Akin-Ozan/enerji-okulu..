@@ -2,9 +2,9 @@ import streamlit as st
 import base64
 import math
 
-st.set_page_config(page_title="Enerji Okulu Final Simülasyon", page_icon="⚡", layout="wide")
+st.set_page_config(page_title="Kırşehir Koleji Final Simülasyon", page_icon="⚡", layout="wide")
 
-st.title("Enerji Okulu Final Simülasyonu ⚡")
+st.title("Kırşehir Koleji Final Simülasyonu ⚡")
 st.write("Çalışan güneş paneli, rüzgar türbini, batarya, enerji akışı, gece modu ve akıllı kontrol sistemi")
 
 st.sidebar.header("Kontrol Paneli")
@@ -109,6 +109,26 @@ panel_yuzde = round((gunes_uretim / toplam_uretim) * 100, 1) if toplam_uretim > 
 ruzgar_yuzde = round((ruzgar_uretim / toplam_uretim) * 100, 1) if toplam_uretim > 0 else 0
 verimlilik = round((toplam_uretim / toplam_tuketim) * 100, 1) if toplam_tuketim > 0 else 0
 
+# MALİYET ANALİZİ
+elektrik_birim_fiyat = 2.75  # TL/kWh
+gunes_kurulum_maliyeti = 180000
+ruzgar_kurulum_maliyeti = 220000
+batarya_kurulum_maliyeti = 95000
+toplam_kurulum_maliyeti = gunes_kurulum_maliyeti + ruzgar_kurulum_maliyeti + batarya_kurulum_maliyeti
+
+gunluk_tuketim_tahmini = toplam_tuketim * 10
+gunluk_uretim_tahmini = toplam_uretim * 10
+
+gunluk_normal_elektrik_maliyeti = round(gunluk_tuketim_tahmini * elektrik_birim_fiyat, 1)
+gunluk_tasarruf = round(min(gunluk_tuketim_tahmini, gunluk_uretim_tahmini) * elektrik_birim_fiyat, 1)
+aylik_tasarruf = round(gunluk_tasarruf * 30, 1)
+yillik_tasarruf = round(gunluk_tasarruf * 365, 1)
+
+if yillik_tasarruf > 0:
+    amortisman_yili = round(toplam_kurulum_maliyeti / yillik_tasarruf, 1)
+else:
+    amortisman_yili = 0
+
 panel_aktif = gunes_uretim > 5
 turbin_aktif = ruzgar_uretim > 5
 akim_aktif = toplam_uretim > 0
@@ -117,10 +137,10 @@ isiklar_acik = gece_modu
 alarm = (denge < 0 and batarya < 25) or elektrik_kesintisi
 
 if elektrik_kesintisi:
-    sistem_yorumu = "Şebeke devre dışı. Okul kritik yükleri batarya ve yenilenebilir kaynaklarla çalıştırıyor."
+    sistem_yorumu = "Şebeke devre dışı. Kırşehir Koleji kritik yükleri batarya ve yenilenebilir kaynaklarla çalıştırıyor."
     risk = "Kritik durum - yedek enerji yönetimi aktif."
 elif denge > 20:
-    sistem_yorumu = "Okul kendi enerjisini tamamen üretiyor ve fazla enerjiyi depoluyor."
+    sistem_yorumu = "Kırşehir Koleji kendi enerjisini tamamen üretiyor ve fazla enerjiyi depoluyor."
     risk = "Risk yok - sistem optimum çalışıyor."
 elif denge > 0:
     sistem_yorumu = "Enerji dengesi iyi, sistem stabil çalışıyor."
@@ -325,6 +345,20 @@ html = f"""
     z-index: 12;
 }}
 
+.school-name {{
+    position: absolute;
+    top: 67%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 30px;
+    font-weight: bold;
+    background: rgba(255,255,255,0.96);
+    padding: 10px 18px;
+    border-radius: 14px;
+    z-index: 15;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+}}
+
 .cards {{
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -414,6 +448,8 @@ html = f"""
 
         {"<div class='alarm'>ALARM / KRİTİK MOD</div>" if alarm else ""}
 
+        <div class="school-name">KIRŞEHİR KOLEJİ</div>
+
         <div class="label" style="top: 13%; left: 11%;">Sol Panel</div>
         <div class="label" style="top: 4%; left: 57%;">Çatı Paneli</div>
         <div class="label" style="top: 21%; left: 91%;">Türbin</div>
@@ -474,6 +510,19 @@ html = f"""
 
         <hr>
 
+        <h4>Maliyet Analizi</h4>
+        <p><b>Güneş paneli kurulum maliyeti:</b> {gunes_kurulum_maliyeti:,} TL</p>
+        <p><b>Rüzgar türbini kurulum maliyeti:</b> {ruzgar_kurulum_maliyeti:,} TL</p>
+        <p><b>Batarya sistemi maliyeti:</b> {batarya_kurulum_maliyeti:,} TL</p>
+        <p><b>Toplam kurulum maliyeti:</b> {toplam_kurulum_maliyeti:,} TL</p>
+        <p><b>Günlük normal elektrik gideri:</b> {gunluk_normal_elektrik_maliyeti} TL</p>
+        <p><b>Günlük tasarruf:</b> {gunluk_tasarruf} TL</p>
+        <p><b>Aylık tasarruf:</b> {aylik_tasarruf} TL</p>
+        <p><b>Yıllık tasarruf:</b> {yillik_tasarruf} TL</p>
+        <p><b>Kendini amorti etme süresi:</b> {amortisman_yili} yıl</p>
+
+        <hr>
+
         <h4>Akıllı Sistem Yorumu</h4>
         <p>{sistem_yorumu}</p>
 
@@ -481,12 +530,12 @@ html = f"""
         <p>{risk}</p>
 
         <h4>Sunum Cümlesi</h4>
-        <p>Bu proje, yenilenebilir enerjiyle çalışan akıllı okul sisteminin dijital simülasyonudur.</p>
+        <p>Bu proje, Kırşehir Koleji için yenilenebilir enerjiyle çalışan akıllı okul sisteminin dijital simülasyonudur.</p>
     </div>
 </div>
 """
 
-st.components.v1.html(html, height=1800, scrolling=True)
+st.components.v1.html(html, height=2100, scrolling=True)
 
 if alarm:
     st.error("Sistem alarm modunda. Jüride bunu özellikle elektrik kesintisi senaryosunda gösterebilirsin.")
